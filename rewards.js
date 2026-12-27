@@ -8,6 +8,15 @@ export function shiftDay(day, offset) {
 
 export function mergeSettings(a = {}, b = {}) {
     const settings = { ...a, ...b };
+    for (const key of ['dayPlans', 'goals', 'goalLinks', 'wishes']) {
+        if (!a[key] && !b[key]) continue;
+        settings[key] = { ...a[key] };
+        for (const [id, entry] of Object.entries(b[key] || {})) {
+            if (!settings[key][id] || entry.updated >= settings[key][id].updated)
+                settings[key][id] = entry;
+        }
+    }
+    if (a.saving && b.saving && a.saving.updated > b.saving.updated) settings.saving = a.saving;
     if (!a.rewards && !b.rewards) return settings;
     const left = a.rewards || {};
     const right = b.rewards || {};
@@ -43,7 +52,8 @@ export function summarize({ sessions, tasks, settings }, today) {
     let balance = 0;
     for (const [day, seconds] of daily) {
         const plan = rules[dates.find(d => d <= day)];
-        const cents = Math.floor(seconds / plan.seconds) * plan.cents;
+        const cents = Math.floor(seconds / plan.seconds) * plan.cents +
+            (seconds >= plan.stretch ? plan.bonus || 0 : 0);
         if (cents) history.push({ day, cents });
         balance += cents;
     }
@@ -54,9 +64,14 @@ export function summarize({ sessions, tasks, settings }, today) {
     const seconds = daily.get(today);
     const minimum = Math.min(600, rule.seconds);
     const finished = (tasks[today] || []).some(t => t.done && byTask.get(t.id) >= minimum);
-    const won = seconds >= rule.seconds && (!rule.lock || finished || !!wins[today]);
+    const unlock = rule.lock ? rule.unlock || rule.seconds : rule.seconds;
+    const won = seconds >= unlock && (!rule.lock || finished || !!wins[today]);
     let streak = won ? 1 : 0;
     for (let d = shiftDay(today, -1); wins[d]; d = shiftDay(d, -1)) streak++;
-    return { balance, rule, seconds, minimum, finished, won, streak,
+    const wishes = Object.entries(settings.wishes || {}).filter(([,w]) => !w.deleted);
+    const active = wishes.find(([id]) => id === settings.saving?.id);
+    const reserved = active ? Math.min(active[1].cost, Math.max(0, balance)) : 0;
+    return { balance, rule, seconds, minimum, finished, won, streak, unlock,
+        wishes, active, reserved, available: balance - reserved,
         locked: rule.lock && !won, history: history.sort((a,b) => b.day.localeCompare(a.day)) };
 }

@@ -1,6 +1,8 @@
 // ===== ProdTrack Main Entry =====
 import './style.css';
 import './wallet.css';
+import './dashboard.css';
+import { setupGoals, renderGoals, liveWeek } from './dashboard.js';
 import { mergeSettings } from './rewards.js';
 import { setupRewards, renderRewards } from './wallet.js';
 import { backupBeforeRewards, loadData, saveData, exportData, importData, getEmptyData } from './storage.js';
@@ -76,6 +78,7 @@ async function init() {
     setupSync();
     setupTaskSelectModal();
     setupManualEntry();
+    setupGoals(() => data, save);
     setupRewards(() => data, () => {
         saveData(data);
         immediateCloudSync();
@@ -350,6 +353,7 @@ function setupRouting() {
 
             document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
             document.getElementById(`tab-${tab}`).classList.add('active');
+            document.getElementById('main-content').scrollTop = 0;
 
             if (tab === 'analytics') {
                 updateAnalytics(data.sessions, data.tasks);
@@ -458,11 +462,13 @@ function handleAnalyticsTaskChange() {
     // tasks object is already mutated by analytics.js
     save();
     setTasks(data.tasks); // refresh home tab task list
+    renderGoals();
 }
 
 // ===== Tasks Change Handler =====
-function handleTasksChange(updatedTasks) {
+function handleTasksChange(updatedTasks, newId) {
     data.tasks = updatedTasks;
+    renderGoals(newId);
     renderRewards();
     save();
     updateAnalytics(data.sessions, data.tasks);
@@ -476,6 +482,7 @@ function setupManualEntry() {
 
     // Default to today
     dateInput.value = getTodayStr();
+    dateInput.addEventListener('change', refreshManualTaskDropdown);
 
     logBtn.addEventListener('click', () => {
         const hours = parseInt(document.getElementById('manual-hours').value, 10) || 0;
@@ -516,6 +523,7 @@ function setupManualEntry() {
         document.getElementById('manual-hours').value = 0;
         document.getElementById('manual-minutes').value = 0;
         dateInput.value = getTodayStr();
+        refreshManualTaskDropdown();
         select.selectedIndex = 0;
 
         const isToday = selectedDate === getTodayStr();
@@ -527,7 +535,7 @@ function setupManualEntry() {
 
 function refreshManualTaskDropdown() {
     const select = document.getElementById('manual-task-select');
-    const today = getTodayStr();
+    const today = document.getElementById('manual-date').value || getTodayStr();
     const todayTasks = data.tasks[today] || [];
 
     // Keep the "No task" option, rebuild the rest
@@ -542,6 +550,7 @@ function refreshManualTaskDropdown() {
 
 // ===== Stats =====
 function updateStats() {
+    renderGoals();
     renderRewards();
     const today = getTodayStr();
     const now = new Date();
@@ -563,6 +572,7 @@ function updateStatsWithLive(timerState) {
     const now = new Date();
 
     const elapsed = timerState.elapsed || 0;
+    liveWeek(elapsed);
 
     const todaySeconds = getSecondsForDate(data.sessions, today) + elapsed;
     const monthSeconds = getSecondsForMonth(data.sessions, now.getFullYear(), now.getMonth()) + elapsed;

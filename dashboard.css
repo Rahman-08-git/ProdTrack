@@ -1,0 +1,112 @@
+﻿.split, .week-switch { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.text-action { background:none; border:0; font:inherit; font-weight:600; color:#ddd; cursor:pointer; }
+.text-action:hover { color:white; text-decoration:underline; }
+.daily-panel {
+  display:grid;
+  grid-template-columns:minmax(0, 2fr) minmax(200px, 1fr);
+  gap:24px;
+  margin-bottom:14px;
+  background:linear-gradient(125deg, #191919, #0e0e0e);
+}
+.daily-panel p, .weekly p, .editor p, #saving-summary, #streak {
+  color:var(--text-secondary);
+  font-size:13px;
+  line-height:1.55;
+}
+#streak { border:1px solid #383838; padding:3px 10px; border-radius:30px; }
+.milestones { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:12px 0 10px; }
+.milestones span { font-size:12px; color:var(--text-secondary); margin-right:6px; }
+.milestones strong { font-weight:550; font-size:13px; white-space:nowrap; }
+.wallet-preview { border-left:1px solid var(--border-light); padding-left:24px; overflow-wrap:anywhere; }
+.wallet-preview #reward-title { margin-top:8px; font-size:13px; color:white; }
+.wallet-preview #reward-note { font-size:12px; }
+.daily-panel progress:not([hidden]), .weekly progress, #wishes progress {
+  display:block;
+  width:100%;
+  height:5px;
+  border:none;
+  appearance:none;
+  background:#363636;
+  border-radius:20px;
+  overflow:hidden;
+  margin:7px 0;
+}
+progress::-webkit-progress-bar { background:#363636; }
+progress::-webkit-progress-value { background:white; border-radius:12px; }
+progress::-moz-progress-bar { background:white; }
+.stats-row { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.weekly, .week-switch { margin-bottom:16px; }
+.weekly h2, .editor h2 { font-size:16px; letter-spacing:-.3px; font-weight:600; }
+.weekly p { margin-top:6px; }
+#week-totals:not(:empty) { display:flex; flex-wrap:wrap; gap:28px; padding-bottom:18px; margin-bottom:18px; border-bottom:1px solid var(--border); }
+#week-totals span { color:var(--text-secondary); font-size:12px; }
+#week-totals strong { display:block; font-size:20px; font-weight:550; }
+.goal-row { padding:14px 0; overflow-wrap:anywhere; }
+.goal-row:last-child { padding-bottom:0; }
+.goal-row:first-child { padding-top:0; }
+.goal-row + .goal-row, #week-tasks label + label { border-top:1px solid var(--border); }
+.goal-row span { flex:none; color:#ccc; font-size:13px; }
+.goal-row .text-action { font-size:13px; }
+#week-tasks label { padding:12px 0; overflow-wrap:anywhere; }
+#week-tasks select { width:42%; flex:none; }
+#task-goal, .task-item select, #week-tasks select, .editor select, .editor input:not([type=checkbox]) {
+  padding:9px;
+  border:1px solid var(--border-light);
+  border-radius:9px;
+  background:var(--bg-input);
+  color:var(--text-primary);
+  font:inherit;
+  min-width:0;
+}
+#task-goal { width:100%; font-size:12px; color:#ccc; margin-bottom:10px; }
+.task-item select { width:35%; font-size:12px; padding:5px; }
+.task-item .task-text { overflow-wrap:anywhere; min-width:0; }
+.task-item:focus-within .task-delete { opacity:1; }
+.editor {
+  margin:auto;
+  background:var(--bg-card);
+  color:var(--text-primary);
+  padding:22px;
+  border-radius:16px;
+  border:1px solid var(--border-light);
+  width:min(440px,94vw);
+  max-height:90dvh;
+}
+.editor::backdrop { background:#000b; backdrop-filter:blur(6px); }
+.editor form, .editor label { display:grid; gap:12px; }
+.editor label { font-size:13px; gap:5px; }
+.editor .split { flex-wrap:wrap; margin-top:6px; }
+#rest-days { display:flex; justify-content:space-between; }
+#rest-days label { text-align:center; font-size:12px; }
+#daily-error:empty { display:none; }
+#saving-summary { margin-top:12px; }
+#wishes > div { padding:12px 0; border-top:1px solid var(--border); }
+#wishes strong { display:block; }
+#wishes button { margin:8px 6px 0 0; }
+.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.pair button { grid-column:1/-1; }
+@media(max-width:980px) {
+  .milestones strong { display:block; }
+  .daily-panel { gap:14px; }
+  .wallet-preview { padding-left:14px; }
+}
+@media(max-width:768px) {
+  #sidebar { justify-content:space-evenly; }
+  .nav-links, .nav-bottom { flex:none; }
+  #sidebar .nav-btn { min-width:0; padding:10px 0; width:15vw; }
+  #sidebar .sync-status { font-size:0; gap:0; padding:2px; margin:0; border:0; }
+  #auth-section .auth-user-row { display:none; }
+  #sidebar .nav-btn span { font-size:10px; }
+  .milestones span { font-size:11px; }
+}
+@media(max-width:600px) {
+  .daily-panel { grid-template-columns:1fr; }
+  .wallet-preview { padding:12px 0 0; border:0; border-top:1px solid var(--border); }
+  .wallet-preview #reward-open { float:right; width:auto; max-width:48%; margin-left:8px; padding:8px; font-size:12px; }
+  .wallet-preview #reward-title { margin-top:0; }
+  #reward-progress { clear:both; margin-bottom:0; }
+  .stats-row { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .stats-row .stat-card:last-child { display:none; }
+  .goal-row .split { flex-wrap:wrap; gap:5px; }
+  .day-heading h1 { font-size:21px; }
+}

@@ -29,7 +29,7 @@ function addTask(text) {
         createdAt: Date.now()
     });
     renderTasks();
-    if (onChange) onChange(tasks);
+    if (onChange) onChange(tasks, tasks[today].at(-1).id);
 }
 
 function toggleTask(date, id) {
