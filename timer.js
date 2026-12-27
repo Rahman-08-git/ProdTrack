@@ -197,7 +197,7 @@ function handleWorkerMessage(e) {
             btn.classList.remove('btn-secondary');
 
             const taskNote = state.linkedTaskText ? ` on "${state.linkedTaskText}"` : '';
-            showToast(`🎉 Pomodoro complete! ${Math.round(msg.elapsed / 60)} min logged${taskNote}.`, 'success');
+            showToast(`Pomodoro complete! ${Math.round(msg.elapsed / 60)} min logged${taskNote}.`, 'success');
 
             state.elapsed = 0;
             state.remaining = state.pomodoroDuration;
@@ -224,6 +224,7 @@ function updateDisplay() {
         const progress = Math.min(state.elapsed / 3600, 1);
         ring.style.strokeDashoffset = circumference * (1 - progress);
     }
+    display.classList.toggle('long-time', display.textContent.length > 5);
 }
 
 function updateTaskLabel() {

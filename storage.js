@@ -2,7 +2,20 @@
 // localStorage is used as an offline cache.
 // Firestore is the primary source of truth for authenticated users.
 
+import { mergeSettings } from './rewards.js';
 const STORAGE_KEY = 'prodtrack_data';
+
+// Keep the original browser records and first server snapshot separately.
+export function backupBeforeRewards(source, records) {
+    try {
+        const key = STORAGE_KEY + '_before_rewards_' + source;
+        if (localStorage.getItem(key) !== null) return;
+        const raw = records ? JSON.stringify(records) : localStorage.getItem(STORAGE_KEY);
+        if (raw) localStorage.setItem(key, raw);
+    } catch (error) {
+        console.warn('Could not store recovery copy', error);
+    }
+}
 
 function getDefaultData() {
     return {
@@ -97,7 +110,7 @@ export function importData(file) {
                 const mergedData = {
                     tasks: mergedTasks,
                     sessions: mergedSessions,
-                    settings: { ...current.settings, ...(imported.settings || {}) }
+                    settings: mergeSettings(current.settings, imported.settings)
                 };
 
                 saveData(mergedData);

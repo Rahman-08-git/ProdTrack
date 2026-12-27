@@ -1,6 +1,9 @@
 // ===== ProdTrack Main Entry =====
 import './style.css';
-import { loadData, saveData, exportData, importData, getEmptyData } from './storage.js';
+import './wallet.css';
+import { mergeSettings } from './rewards.js';
+import { setupRewards, renderRewards } from './wallet.js';
+import { backupBeforeRewards, loadData, saveData, exportData, importData, getEmptyData } from './storage.js';
 import { formatHoursMinutes, getSecondsForDate, getSecondsForMonth, getTotalSeconds, getTodayStr, showToast } from './utils.js';
 import { initTimer, startWithTask, getTimerState } from './timer.js';
 import { initTasks, getTasks, setTasks } from './tasks.js';
@@ -16,6 +19,7 @@ let isSyncing = false;
 
 // ===== Initialize =====
 async function init() {
+    backupBeforeRewards('local');
     // 1. Initialize Firebase first
     const firebaseReady = initFirebase();
 
@@ -32,18 +36,21 @@ async function init() {
 
     // 3. Load data based on auth state
     if (initialUser) {
-        currentUserId = initialUser.uid;
         // Try loading from Firestore first (source of truth)
         try {
             const cloudData = await loadFromCloud(initialUser.uid);
+            currentUserId = initialUser.uid;
             if (cloudData) {
+                backupBeforeRewards(initialUser.uid, cloudData);
                 // Merge cloud data with any local data (in case user added data while offline)
                 const localData = loadData();
                 data = mergeData(cloudData, localData);
                 // Cache the merged result locally
                 saveData(data);
                 // Push merged data back to cloud (in case local had new items)
-                await saveToCloud(initialUser.uid, data).catch(() => {});
+                if (JSON.stringify(data) !== JSON.stringify(cloudData)) {
+                    await saveToCloud(initialUser.uid, data);
+                }
             } else {
                 // No cloud data yet — use local data and push it to cloud
                 data = loadData();
@@ -51,13 +58,13 @@ async function init() {
                     await saveToCloud(initialUser.uid, data);
                 } catch (e) {
                     console.error('Initial cloud save failed:', e);
-                    showToast('⚠️ Could not save to cloud. Check your connection.', 'error');
+                    showToast('Could not save to cloud. Check your connection.', 'error');
                 }
             }
         } catch (e) {
             console.error('Cloud load failed, falling back to local:', e);
             data = loadData();
-            showToast('⚠️ Could not load cloud data. Using local data.', 'error');
+            showToast('Could not load cloud data. Using local data.', 'error');
         }
     } else {
         // Not signed in — use local data (guest mode)
@@ -69,6 +76,10 @@ async function init() {
     setupSync();
     setupTaskSelectModal();
     setupManualEntry();
+    setupRewards(() => data, () => {
+        saveData(data);
+        immediateCloudSync();
+    }, refreshAll);
     setupAuth(initialUser);
 
     // Init timer with task-selection callback
@@ -97,7 +108,7 @@ async function init() {
     refreshManualTaskDropdown();
 
     // Update sync status indicator
-    updateSyncStatus(initialUser ? 'synced' : 'offline');
+    updateSyncStatus(initialUser ? (currentUserId ? 'synced' : 'error') : 'offline');
 
     // Hide loading overlay
     showLoadingOverlay(false);
@@ -195,9 +206,10 @@ function setupAuth(initialUser) {
     });
 
     // Listen for auth state changes (handles sign-in/sign-out after initial load)
-    onAuthChange(async (user) => {
+    async function syncUser(user) {
+        clearTimeout(cloudSyncTimeout);
+        currentUserId = null;
         if (user) {
-            currentUserId = user.uid;
 
             // Signed in
             loginBtn.style.display = 'none';
@@ -209,28 +221,34 @@ function setupAuth(initialUser) {
             updateSyncStatus('syncing');
             try {
                 const cloudData = await loadFromCloud(user.uid);
+                if (getCurrentUser()?.uid !== user.uid) return;
+                currentUserId = user.uid;
                 if (cloudData) {
+                    backupBeforeRewards(user.uid, cloudData);
                     // Merge: cloud is primary, local fills gaps
                     data = mergeData(cloudData, data);
                     saveData(data);
                     refreshAll();
+                    if (JSON.stringify(data) !== JSON.stringify(cloudData)) {
+                        await saveToCloud(user.uid, data);
+                    }
                     updateSyncStatus('synced');
-                    showToast('Synced from cloud ☁️', 'success');
+                    showToast('Synced from cloud', 'success');
                 } else {
                     // First time sign-in: push current local data to cloud
                     try {
                         await saveToCloud(user.uid, data);
                         updateSyncStatus('synced');
-                        showToast('Data saved to cloud ☁️', 'success');
+                        showToast('Data saved to cloud', 'success');
                     } catch (saveErr) {
                         updateSyncStatus('error');
-                        showToast('⚠️ Failed to save data to cloud: ' + (saveErr.message || 'Permission denied'), 'error');
+                        showToast('Failed to save data to cloud: ' + (saveErr.message || 'Permission denied'), 'error');
                     }
                 }
             } catch (e) {
                 console.error('Cloud sync error:', e);
                 updateSyncStatus('error');
-                showToast('⚠️ Cloud sync failed: ' + (e.message || 'Check Firestore rules'), 'error');
+                showToast('Cloud sync failed: ' + (e.message || 'Check Firestore rules'), 'error');
             }
         } else {
             // Signed out — keep data in memory for current session
@@ -239,12 +257,20 @@ function setupAuth(initialUser) {
             userInfo.style.display = 'none';
             updateSyncStatus('offline');
         }
+    }
+    onAuthChange(user => {
+        if (user && currentUserId === user.uid) return;
+        return syncUser(user);
+    });
+    window.addEventListener('online', () => {
+        const user = getCurrentUser();
+        if (user && !currentUserId) syncUser(user);
     });
 }
 
 // Merge two datasets (primary + secondary). Primary wins on conflicts.
 function mergeData(primary, secondary) {
-    const mergedTasks = { ...primary.tasks };
+    const mergedTasks = structuredClone(primary.tasks);
     for (const date of Object.keys(secondary.tasks || {})) {
         if (!mergedTasks[date]) {
             mergedTasks[date] = secondary.tasks[date];
@@ -269,7 +295,7 @@ function mergeData(primary, secondary) {
     return {
         tasks: mergedTasks,
         sessions: mergedSessions,
-        settings: { ...getEmptyData().settings, ...(primary.settings || {}), ...(secondary.settings || {}) }
+        settings: mergeSettings({ ...getEmptyData().settings, ...primary.settings }, secondary.settings)
     };
 }
 
@@ -288,7 +314,7 @@ async function immediateCloudSync() {
     } catch (e) {
         console.error('Cloud sync failed:', e);
         updateSyncStatus('error');
-        showToast('⚠️ Sync failed. Your data is saved locally.', 'error');
+        showToast('Sync failed. Your data is saved locally.', 'error');
     }
 }
 
@@ -428,6 +454,7 @@ function handleSessionChange(action, idx) {
 
 // ===== Task Change Handler (toggle/delete from analytics) =====
 function handleAnalyticsTaskChange() {
+    renderRewards();
     // tasks object is already mutated by analytics.js
     save();
     setTasks(data.tasks); // refresh home tab task list
@@ -436,6 +463,7 @@ function handleAnalyticsTaskChange() {
 // ===== Tasks Change Handler =====
 function handleTasksChange(updatedTasks) {
     data.tasks = updatedTasks;
+    renderRewards();
     save();
     updateAnalytics(data.sessions, data.tasks);
     refreshManualTaskDropdown();
@@ -514,9 +542,13 @@ function refreshManualTaskDropdown() {
 
 // ===== Stats =====
 function updateStats() {
+    renderRewards();
     const today = getTodayStr();
     const now = new Date();
 
+    const dateLabel = document.getElementById('day-date');
+    dateLabel.dateTime = today;
+    dateLabel.textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     const todaySeconds = getSecondsForDate(data.sessions, today);
     const monthSeconds = getSecondsForMonth(data.sessions, now.getFullYear(), now.getMonth());
     const totalSeconds = getTotalSeconds(data.sessions);
@@ -544,6 +576,7 @@ function updateStatsWithLive(timerState) {
 // Refresh all UI components with current data
 function refreshAll() {
     setTasks(data.tasks);
+    refreshManualTaskDropdown();
     updateStats();
     updateHeatmap(data.sessions);
     updateAnalytics(data.sessions, data.tasks);

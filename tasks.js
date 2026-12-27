@@ -61,7 +61,7 @@ function renderTasks() {
     counter.textContent = `${completed}/${todayTasks.length}`;
 
     if (todayTasks.length === 0) {
-        list.innerHTML = '<li class="empty-state">No tasks yet. Add one above!</li>';
+        list.innerHTML = '<li class="empty-state"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m7 9 1.5 1.5L11 7.5M14 9h3M7 15h10"/></svg><strong>No tasks yet</strong>Add your first task to start tracking.</li>';
         return;
     }
 

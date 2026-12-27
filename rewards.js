@@ -1,0 +1,62 @@
+﻿import { getDateStr } from './utils.js';
+
+export function shiftDay(day, offset) {
+    const date = new Date(day + 'T12:00:00');
+    date.setDate(date.getDate() + offset);
+    return getDateStr(date);
+}
+
+export function mergeSettings(a = {}, b = {}) {
+    const settings = { ...a, ...b };
+    if (!a.rewards && !b.rewards) return settings;
+    const left = a.rewards || {};
+    const right = b.rewards || {};
+    const rules = { ...left.rules };
+    for (const [day, rule] of Object.entries(right.rules || {})) {
+        if (!rules[day] || rule.updated >= rules[day].updated) rules[day] = rule;
+    }
+    settings.rewards = { rules, purchases: { ...left.purchases, ...right.purchases },
+        wins: { ...left.wins, ...right.wins } };
+    return settings;
+}
+
+export function summarize({ sessions, tasks, settings }, today) {
+    const { rules = {}, purchases = {}, wins = {} } = settings.rewards || {};
+    const dates = Object.keys(rules).filter(d => d <= today).sort().reverse();
+    const rule = rules[dates[0]];
+    if (!rule) return null;
+
+    const daily = new Map([[today, 0]]);
+    const byTask = new Map();
+    for (const s of sessions) {
+        if (s.date > today || s.date < dates.at(-1)) continue;
+        const timed = ['pomodoro', 'stopwatch'].includes(s.type);
+        const seconds = Math.max(0, Number(s.duration) || 0);
+        const verified = timed ? Math.min(seconds, s.timerSeconds ?? seconds) : 0;
+        const plan = rules[dates.find(d => d <= s.date)];
+        daily.set(s.date, (daily.get(s.date) || 0) + (plan.lock ? verified : seconds));
+        if (s.date === today && s.taskId)
+            byTask.set(s.taskId, (byTask.get(s.taskId) || 0) + verified);
+    }
+
+    const history = [];
+    let balance = 0;
+    for (const [day, seconds] of daily) {
+        const plan = rules[dates.find(d => d <= day)];
+        const cents = Math.floor(seconds / plan.seconds) * plan.cents;
+        if (cents) history.push({ day, cents });
+        balance += cents;
+    }
+    for (const purchase of Object.values(purchases)) {
+        balance -= purchase.cents;
+        history.push({ ...purchase, cents: -purchase.cents });
+    }
+    const seconds = daily.get(today);
+    const minimum = Math.min(600, rule.seconds);
+    const finished = (tasks[today] || []).some(t => t.done && byTask.get(t.id) >= minimum);
+    const won = seconds >= rule.seconds && (!rule.lock || finished || !!wins[today]);
+    let streak = won ? 1 : 0;
+    for (let d = shiftDay(today, -1); wins[d]; d = shiftDay(d, -1)) streak++;
+    return { balance, rule, seconds, minimum, finished, won, streak,
+        locked: rule.lock && !won, history: history.sort((a,b) => b.day.localeCompare(a.day)) };
+}

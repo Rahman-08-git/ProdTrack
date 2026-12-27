@@ -8,7 +8,7 @@
   <meta name="description"
     content="A minimalist productivity tracker. Track your work sessions, manage tasks, and visualize your progress with ProdTrack." />
   <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='white'/><path d='M58 10 20 56H45L40 90 80 42H54Z'/></svg>" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 
@@ -16,7 +16,7 @@
   <!-- Loading Overlay — shown while checking auth state -->
   <div id="loading-overlay" class="loading-overlay show">
     <div class="loading-spinner">
-      <span class="brand-icon">⚡</span>
+      <svg class="brand-icon" aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="9" fill="white"/><path fill="black" d="M18 4 7 18h8l-2 10 12-15h-8z"/></svg>
       <p>Loading your data...</p>
     </div>
   </div>
@@ -25,7 +25,7 @@
     <!-- Sidebar Navigation -->
     <nav id="sidebar">
       <div class="sidebar-brand">
-        <span class="brand-icon">⚡</span>
+        <svg class="brand-icon" aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="9" fill="white"/><path fill="black" d="M18 4 7 18h8l-2 10 12-15h-8z"/></svg>
         <span class="brand-text">ProdTrack</span>
       </div>
       <div class="nav-links">
@@ -94,10 +94,51 @@
     <main id="main-content">
       <!-- Home Tab -->
       <section id="tab-home" class="tab-content active">
+        <header class="day-heading"><h1>Today</h1><time id="day-date"></time></header>
+        <section class="reward-strip card" aria-label="Daily rewards">
+          <svg class="reward-icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 10h16v11H4zM2 6h20v4H2zM12 6v15M12 6C3 7 5 0 9 2q2 1 3 4c9 1 7-6 3-4q-2 1-3 4Z"/></svg>
+          <div>
+            <strong id="reward-title">Daily rewards</strong>
+            <p id="reward-note">Turn focused hours into a personal spending budget.</p>
+            <progress id="reward-progress" aria-label="Next reward" hidden></progress>
+          </div>
+          <button class="btn btn-primary" id="reward-open">Set up rewards</button>
+        </section>
+        <dialog id="wallet" aria-labelledby="wallet-heading">
+          <form method="dialog" class="card-header">
+            <h2 id="wallet-heading">Daily rewards</h2>
+            <button class="btn btn-secondary btn-sm">Close</button>
+          </form>
+          <section id="wallet-summary" hidden>
+            <strong id="wallet-total"></strong>
+            <p id="wallet-status"></p>
+            <form id="purchase">
+              <label>Purchase<input name="item" required maxlength="60" placeholder="Weekend treat"></label>
+              <label>Amount<input name="cost" type="number" required min="0.01" step="0.01"></label>
+              <button class="btn btn-primary">Log spending</button>
+            </form>
+            <details><summary>Balance history</summary><div id="ledger"></div></details>
+          </section>
+          <form id="reward-plan">
+            <strong id="plan-label">Choose your daily reward</strong>
+            <div class="reward-fields">
+              <label>Hours<input name="hours" type="number" value="2" required min="0" max="24"></label>
+              <label>Minutes<input name="minutes" type="number" value="0" required min="0" max="59"></label>
+              <label>Reward<input name="amount" type="number" value="10" required min="0.01" max="1000000" step="0.01"></label>
+              <label>Currency<input name="unit" value="$" required maxlength="6"></label>
+            </div>
+            <p>Earn this amount for every full block each day. Partial blocks reset at local midnight. Session edits and deletions adjust earnings.</p>
+            <label><input type="checkbox" name="lock" checked> Daily spending lock</label>
+            <p>With the lock on, only saved timer sessions earn rewards. Unlock your full balance each day by earning one block and checking off a task you timed for at least 10 minutes (or one block if shorter). Miss a day and your streak resets. Your money stays.</p>
+            <p>With the lock off, manual time counts too. This budget tracks spending without moving money.</p>
+            <button id="plan-save" class="btn btn-primary">Start today</button>
+          </form>
+          <p role="status" id="wallet-message"></p>
+        </dialog>
         <!-- Stats Overview -->
         <div class="stats-row">
           <div class="stat-card">
-            <div class="stat-label">Today</div>
+            <div class="stat-label">Focus today</div>
             <div class="stat-value" id="stat-today">0h 0m</div>
           </div>
           <div class="stat-card">
@@ -125,6 +166,7 @@
               <div class="timer-ring">
                 <svg viewBox="0 0 200 200" id="timer-ring-svg">
                   <circle cx="100" cy="100" r="90" class="ring-bg" />
+                  <circle cx="100" cy="100" r="81" fill="none" stroke="#666" stroke-width="5" pathLength="60" stroke-dasharray=".12 .88" />
                   <circle cx="100" cy="100" r="90" class="ring-progress" id="timer-ring-progress" />
                 </svg>
                 <div class="timer-time" id="timer-display">25:00</div>
@@ -151,7 +193,7 @@
             </div>
             <form class="task-input-row" id="task-form">
               <input type="text" id="task-input" placeholder="Add a new task..." autocomplete="off" />
-              <button type="submit" class="btn btn-primary btn-sm">+</button>
+              <button type="submit" class="btn btn-primary btn-sm" aria-label="Add task">+</button>
             </form>
             <ul class="task-list" id="task-list"></ul>
           </div>

@@ -1,7 +1,7 @@
 // ===== Firebase Configuration =====
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, browserLocalPersistence, setPersistence } from 'firebase/auth';
-import { getFirestore, doc, setDoc, getDoc, enableIndexedDbPersistence } from 'firebase/firestore';
+import { getFirestore, doc, setDoc, getDocFromServer, enableIndexedDbPersistence } from 'firebase/firestore';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDWNQKGBbD0SLbEfsNEqdJV5hfGW4dkSdI",
@@ -136,7 +136,7 @@ export async function saveToCloud(userId, data) {
             sessions: JSON.stringify(data.sessions || []),
             settings: JSON.stringify(data.settings || {}),
             updatedAt: Date.now()
-        });
+        }, { merge: true });
         return true;
     } catch (e) {
         console.error('Cloud save failed:', e);
@@ -151,7 +151,8 @@ export async function saveToCloud(userId, data) {
 export async function loadFromCloud(userId) {
     if (!isConfigured || !userId) return null;
     try {
-        const snap = await getDoc(doc(db, 'users', userId));
+        // A stale offline snapshot must never seed a whole-document upload.
+        const snap = await getDocFromServer(doc(db, 'users', userId));
         if (!snap.exists()) return null;
         const raw = snap.data();
         return {

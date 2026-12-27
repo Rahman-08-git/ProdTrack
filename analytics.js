@@ -153,7 +153,7 @@ function renderChart() {
     // Y-axis grid
     ctx.strokeStyle = '#222222';
     ctx.lineWidth = 1;
-    ctx.fillStyle = '#666666';
+    ctx.fillStyle = '#999999';
     ctx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'right';
 
@@ -199,7 +199,7 @@ function renderChart() {
 
         // X label
         if (daysInMonth <= 15 || d.day % 2 === 1) {
-            ctx.fillStyle = '#666666';
+            ctx.fillStyle = '#999999';
             ctx.fillText(d.day.toString(), x + barW / 2, H - padBottom + 16);
         }
     });
@@ -265,7 +265,7 @@ function drawChartWithTooltip(bar, mx, my) {
     // Y-axis grid
     ctx.strokeStyle = '#222222';
     ctx.lineWidth = 1;
-    ctx.fillStyle = '#666666';
+    ctx.fillStyle = '#999999';
     ctx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'right';
     for (let i = 0; i <= ySteps; i++) {
@@ -304,7 +304,7 @@ function drawChartWithTooltip(bar, mx, my) {
         }
 
         if (daysInMonth <= 15 || d.day % 2 === 1) {
-            ctx.fillStyle = '#666666';
+            ctx.fillStyle = '#999999';
             ctx.fillText(d.day.toString(), d.x + d.w / 2, H - padBottom + 16);
         }
     });
@@ -324,7 +324,7 @@ function drawChartWithTooltip(bar, mx, my) {
     if (tipX + tipW > W - 4) tipX = W - tipW - 4;
 
     // Tooltip background
-    ctx.fillStyle = '#1c1f2e';
+    ctx.fillStyle = '#191919';
     ctx.strokeStyle = '#444';
     ctx.lineWidth = 1;
     const tr = 4;
@@ -484,6 +484,7 @@ function renderSessionLog() {
                 const newM = parseInt(durationTd.querySelector('.edit-m').value, 10) || 0;
                 const newDuration = (newH * 3600) + (newM * 60);
                 if (newDuration <= 0) return;
+                sessions[idx].timerSeconds ??= sessions[idx].duration;
                 sessions[idx].duration = newDuration;
                 if (onSessionChangeCb) onSessionChangeCb('edit', idx);
                 render();

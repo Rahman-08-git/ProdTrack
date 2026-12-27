@@ -1,0 +1,63 @@
+.stat-value { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+#stat-today, #wallet-total { color: var(--accent); }
+.reward-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  background: linear-gradient(110deg, #1c1c1c, var(--bg-card));
+  border-color: var(--border-light);
+}
+.reward-strip > div { flex: 1 1 260px; }
+.reward-strip p, #wallet p { color: var(--text-secondary); font-size: 13px; margin-top: 4px; }
+#reward-progress { width: 100%; height: 6px; accent-color: var(--accent); }
+#wallet {
+  margin: auto;
+  padding: 24px;
+  width: min(480px, 94vw);
+  max-height: 90dvh;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+#wallet::backdrop { background: #000000cf; }
+#wallet-total { font-size: 24px; }
+#wallet summary { cursor: pointer; margin: 14px 0; }
+#ledger { max-height: 160px; overflow: auto; }
+#reward-plan, #purchase:not([hidden]), .reward-fields {
+  display: grid;
+  gap: 12px;
+}
+#reward-plan, #purchase { margin-top: 16px; }
+#reward-plan { padding-top: 16px; border-top: 1px solid var(--border); }
+.reward-fields, #purchase { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#purchase button { grid-column: 1 / -1; }
+#wallet label { font-size: 13px; }
+#wallet input:not([type=checkbox]) {
+  display: block;
+  width: 100%;
+  background: var(--bg-input);
+  color: inherit;
+  padding: 10px;
+  margin-top: 4px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+}
+#wallet input { accent-color: var(--accent); }
+#wallet #wallet-message { color: var(--accent); margin-top: 12px; }
+
+.reward-icon { margin-inline: 4px 6px; }
+#reward-title { font-size: 15px; font-weight: 600; }
+#reward-open { min-height: 38px; overflow-wrap: anywhere; }
+#wallet::backdrop { backdrop-filter: blur(6px); }
+#wallet { box-shadow: 0 22px 85px #000b; }
+#wallet input:read-only:not([type=checkbox]) { color: var(--text-muted); }
+@media (max-width: 600px) {
+  .reward-icon { display: none; }
+  #reward-open { width: 100%; }
+  #wallet { padding: 18px; }
+}
