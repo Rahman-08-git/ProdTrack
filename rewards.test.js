@@ -14,15 +14,34 @@ function fixture() {
     };
 }
 
-test('only timed work earns under lock, and a completed linked task unlocks spending', () => {
+test('four manual hours at 50 per hour earn 200 with a spending lock and no duplicate credit', () => {
+    const data = fixture();
+    Object.assign(data.settings.rewards.rules[day], { cents: 5000, unit: '₹', unlock: 7200 });
+    data.sessions = [1, 3].map(hours => ({ date: day, duration: hours * 3600, type: 'manual', taskId: 'a' }));
+    const before = structuredClone(data);
+    const result = summarize(data, day);
+    assert.equal(result.earned, 20000);
+    assert.equal(result.balance, 20000);
+    assert.equal(result.locked, true);
+    assert.deepEqual(result.history, [{ day, cents: 20000 }]);
+    assert.deepEqual(data, before);
+    data.tasks[day][0].done = true;
+    assert.equal(summarize(data, day).locked, false);
+    data.settings.rewards.purchases.p = { day, cents: 5000, item: 'Book' };
+    assert.equal(summarize(data, tomorrow).balance, 15000);
+    assert.equal(summarize(data, tomorrow).balance, 15000);
+    assert.equal(summarize(data, tomorrow).locked, true);
+});
+
+test('manual and timed work both earn, but unassigned time cannot fulfill the task requirement', () => {
     const data = fixture();
     data.sessions.push({ date: day, type: 'manual', duration: 3600 });
-    assert.equal(summarize(data, day).balance, 250);
+    assert.equal(summarize(data, day).balance, 375);
     assert.equal(summarize(data, day).locked, true);
     data.tasks[day][0].done = true;
     assert.equal(summarize(data, day).locked, false);
     data.sessions[0].timerSeconds = 599;
-    assert.equal(summarize(data, day).balance, 0);
+    assert.equal(summarize(data, day).balance, 125);
     assert.equal(summarize(data, day).locked, true);
 });
 

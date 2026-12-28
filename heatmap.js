@@ -47,7 +47,7 @@ function render() {
     const firstDay = getFirstDayOfMonth(currentYear, currentMonth);
 
     // Day labels row
-    const dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     dayLabels.forEach(d => {
         const el = document.createElement('div');
         el.className = 'heatmap-day-label';
@@ -75,17 +75,26 @@ function render() {
 
         // Heat level: 0=none, 1=<30m, 2=<1h, 3=<2h, 4=2h+
         let level = 0;
-        if (minutes > 0) level = 1;
+        if (seconds > 0) level = 1;
         if (minutes >= 30) level = 2;
         if (minutes >= 60) level = 3;
         if (minutes >= 120) level = 4;
 
         el.style.background = `var(--heat-${level})`;
 
-        // Tooltip
+        el.style.color = level >= 3 ? '#080808' : level ? '#fff' : '#bdbdbd';
+        const number = document.createElement('span');
+        number.textContent = day;
+        el.append(number);
+        const duration = seconds < 60 ? seconds + 's' : formatDuration(seconds);
+        if (seconds > 0) {
+            const total = document.createElement('strong');
+            total.textContent = duration;
+            el.append(total);
+        }
         const isToday = date.toDateString() === today.toDateString();
-        const label = isToday ? 'Today' : `${getMonthName(currentMonth).slice(0, 3)} ${day}`;
-        el.setAttribute('data-tooltip', `${label}: ${minutes > 0 ? formatDuration(seconds) : 'No activity'}`);
+        if (isToday) el.setAttribute('aria-current', 'date');
+        el.title = (isToday ? 'Today' : dateStr) + ' · ' + (seconds ? duration : 'No activity');
 
         container.appendChild(el);
     }

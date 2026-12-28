@@ -179,12 +179,12 @@ export function renderRewards() {
         persist();
     }
     const money = cents => rule.unit + ' ' + (cents / 100).toFixed(2);
-    const earned = Math.floor(seconds / rule.seconds) * rule.cents + (seconds >= rule.stretch ? rule.bonus || 0 : 0);
+    const earned = state.earned;
     const left = rule.seconds - seconds % rule.seconds;
     const next = formatDuration(Math.ceil(left / 60) * 60) + ' to next ' + money(rule.cents);
     const note = locked ? [
-        seconds < state.unlock ? formatDuration(Math.ceil((state.unlock - seconds) / 60) * 60) + ' more timer time' : '',
-        !finished ? 'Finish a task timed for ' + formatDuration(minimum) : ''
+        seconds < state.unlock ? 'Log ' + formatDuration(Math.ceil((state.unlock - seconds) / 60) * 60) + ' more' : '',
+        !finished ? 'Complete a task with at least ' + formatDuration(minimum) + ' logged' : ''
     ].filter(Boolean).join(' · ') : next;
     el('reward-title').textContent = money(earned) + ' earned today';
     el('reward-note').textContent = active ? active[1].title + ' · ' + money(reserved) + ' / ' + money(active[1].cost) : note;
@@ -195,8 +195,9 @@ export function renderRewards() {
     el('reward-open').textContent = (locked ? 'Locked · ' : 'Wallet · ') + money(balance);
     el('wallet-summary').hidden = false;
     el('wallet-total').textContent = money(balance) + (locked ? ' locked' : ' balance');
-    el('wallet-status').textContent = 'Today: ' + money(rule.cents) + ' per ' +
-        formatDuration(rule.seconds) + (rule.lock ? ' on timer. ' : ' logged. ') + note +
+    el('wallet-status').textContent = formatDuration(seconds) + ' logged today · ' + money(earned) +
+        ' earned at ' + money(rule.cents) + ' per ' + formatDuration(rule.seconds) + '. ' +
+        (locked ? 'To unlock spending: ' : '') + note +
         (rule.bonus ? ' · ' + money(rule.bonus) + ' bonus at ' + formatDuration(rule.stretch) : '') +
         ' · ' + state.streak + '-day reward streak';
     drawWishes(state, money);

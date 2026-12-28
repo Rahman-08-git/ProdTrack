@@ -41,19 +41,21 @@ export function summarize({ sessions, tasks, settings }, today) {
         if (s.date > today || s.date < dates.at(-1)) continue;
         const timed = ['pomodoro', 'stopwatch'].includes(s.type);
         const seconds = Math.max(0, Number(s.duration) || 0);
-        const verified = timed ? Math.min(seconds, s.timerSeconds ?? seconds) : 0;
         const plan = rules[dates.find(d => d <= s.date)];
-        daily.set(s.date, (daily.get(s.date) || 0) + (plan.lock ? verified : seconds));
+        // Manual entries count directly. Keep the original timer cap for edited sessions.
+        const credit = plan.lock && timed ? Math.min(seconds, s.timerSeconds ?? seconds) : seconds;
+        daily.set(s.date, (daily.get(s.date) || 0) + credit);
         if (s.date === today && s.taskId)
-            byTask.set(s.taskId, (byTask.get(s.taskId) || 0) + verified);
+            byTask.set(s.taskId, (byTask.get(s.taskId) || 0) + credit);
     }
 
     const history = [];
-    let balance = 0;
+    let balance = 0, earned = 0;
     for (const [day, seconds] of daily) {
         const plan = rules[dates.find(d => d <= day)];
         const cents = Math.floor(seconds / plan.seconds) * plan.cents +
             (seconds >= plan.stretch ? plan.bonus || 0 : 0);
+        if (day === today) earned = cents;
         if (cents) history.push({ day, cents });
         balance += cents;
     }
@@ -71,7 +73,7 @@ export function summarize({ sessions, tasks, settings }, today) {
     const wishes = Object.entries(settings.wishes || {}).filter(([,w]) => !w.deleted);
     const active = wishes.find(([id]) => id === settings.saving?.id);
     const reserved = active ? Math.min(active[1].cost, Math.max(0, balance)) : 0;
-    return { balance, rule, seconds, minimum, finished, won, streak, unlock,
+    return { balance, earned, rule, seconds, minimum, finished, won, streak, unlock,
         wishes, active, reserved, available: balance - reserved,
         locked: rule.lock && !won, history: history.sort((a,b) => b.day.localeCompare(a.day)) };
 }

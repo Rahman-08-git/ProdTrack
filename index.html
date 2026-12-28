@@ -152,8 +152,8 @@
             </div>
             <p>Earn this amount for every full block each day. Partial blocks reset at local midnight. Session edits and deletions adjust earnings.</p>
             <label><input type="checkbox" name="lock" checked> Daily spending lock</label>
-            <p>With the lock on, only saved timer sessions earn rewards. Unlock your full balance each day by earning one block and checking off a task you timed for at least 10 minutes (or one block if shorter). Your minimum-day streak is tracked separately.</p>
-            <p>With the lock off, manual time counts too. This budget tracks spending without moving money.</p>
+            <p>Both manual entries and saved timers earn rewards. To unlock spending, earn one block and check off a task with at least 10 minutes logged against it (or one block if shorter).</p>
+            <p>Unassigned work earns rewards but cannot satisfy the task requirement. This budget tracks spending without moving money.</p>
             <label><input type="checkbox" name="useSuccess"> Also require a successful day to unlock</label>
             <label>Exceptional day bonus (optional)<input name="bonus" type="number" value="0" min="0" max="1000000" step="0.01"></label>
             <p id="tier-info"></p>
@@ -223,7 +223,9 @@
             </div>
             <form class="task-input-row" id="task-form">
               <input type="text" id="task-input" placeholder="Add a new task..." autocomplete="off" />
-              <button type="submit" class="btn btn-primary btn-sm" aria-label="Add task">+</button>
+              <button type="submit" class="btn btn-primary btn-sm" aria-label="Add task">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10h12M10 4v12"/></svg>
+              </button>
             </form>
             <select id="task-goal" aria-label="Weekly goal for new task" hidden></select>
             <ul class="task-list" id="task-list"></ul>
@@ -271,13 +273,13 @@
           <div class="card-header">
             <h2>Activity</h2>
             <div class="heatmap-nav">
-              <button class="btn btn-icon" id="heatmap-prev">
+              <button class="btn btn-icon" id="heatmap-prev" aria-label="Previous month">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <polyline points="15 18 9 12 15 6" />
                 </svg>
               </button>
               <span id="heatmap-month-label">February 2026</span>
-              <button class="btn btn-icon" id="heatmap-next">
+              <button class="btn btn-icon" id="heatmap-next" aria-label="Next month">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <polyline points="9 18 15 12 9 6" />
                 </svg>
