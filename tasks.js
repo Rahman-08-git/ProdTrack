@@ -4,6 +4,17 @@ import { generateId, getTodayStr } from './utils.js';
 let tasks = {};
 let onChange = null;
 
+export function manualTaskGroups(tasksByDate, date, today) {
+    const local = tasksByDate[date] || [];
+    const groups = [{ label: date, tasks: local }];
+    if (date < today) {
+        const ids = new Set(local.map(task => task.id));
+        const current = (tasksByDate[today] || []).filter(task => !ids.has(task.id));
+        if (current.length) groups.push({ label: 'Today', tasks: current });
+    }
+    return groups.filter(group => group.tasks.length);
+}
+
 export function initTasks(initialTasks, onChangeCallback) {
     tasks = initialTasks || {};
     onChange = onChangeCallback;

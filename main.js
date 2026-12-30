@@ -8,7 +8,7 @@ import { setupRewards, renderRewards } from './wallet.js';
 import { backupBeforeRewards, loadData, saveData, exportData, importData, getEmptyData } from './storage.js';
 import { formatHoursMinutes, getSecondsForDate, getSecondsForMonth, getTotalSeconds, getTodayStr, showToast } from './utils.js';
 import { initTimer, startWithTask, getTimerState } from './timer.js';
-import { initTasks, getTasks, setTasks } from './tasks.js';
+import { initTasks, manualTaskGroups, setTasks } from './tasks.js';
 import { initHeatmap, updateHeatmap } from './heatmap.js';
 import { initAnalytics, updateAnalytics } from './analytics.js';
 import { initFirebase, isFirebaseConfigured, onAuthChange, signInWithGoogle, signOutUser, getCurrentUser, saveToCloud, loadFromCloud, waitForAuth } from './firebase.js';
@@ -462,6 +462,7 @@ function handleAnalyticsTaskChange() {
     // tasks object is already mutated by analytics.js
     save();
     setTasks(data.tasks); // refresh home tab task list
+    refreshManualTaskDropdown();
     renderGoals();
 }
 
@@ -535,17 +536,21 @@ function setupManualEntry() {
 
 function refreshManualTaskDropdown() {
     const select = document.getElementById('manual-task-select');
-    const today = document.getElementById('manual-date').value || getTodayStr();
-    const todayTasks = data.tasks[today] || [];
-
-    // Keep the "No task" option, rebuild the rest
-    select.innerHTML = '<option value="">No task</option>';
-    todayTasks.forEach(t => {
-        const opt = document.createElement('option');
-        opt.value = t.id;
-        opt.textContent = t.text;
-        select.appendChild(opt);
-    });
+    const today = getTodayStr();
+    const date = document.getElementById('manual-date').value || today;
+    const previous = select.value;
+    select.replaceChildren(new Option('No task', ''));
+    for (const group of manualTaskGroups(data.tasks, date, today)) {
+        let parent = select;
+        if (date < today) {
+            parent = document.createElement('optgroup');
+            parent.label = group.label;
+            select.append(parent);
+        }
+        for (const task of group.tasks) {
+            parent.append(new Option(task.text, task.id, false, task.id === previous));
+        }
+    }
 }
 
 // ===== Stats =====
